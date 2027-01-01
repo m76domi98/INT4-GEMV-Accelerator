@@ -53,6 +53,37 @@ Nangate45 (`NangateOpenCellLibrary_typical.lib`) for standard cells. `make synth
 - Timing is reported twice: all paths, and reg-to-reg only. The combinational testbench ports (`out_raddr` → `out_rdata`, a 1536:1 mux) are in the first but not the second. The reg-to-reg number is the fmax quoted.
 - `abc` gets `-constr` (driver `BUF_X1`, load 3.898 fF, as in ORFS) so that it buffers and sizes. Without that, the nets fanning out to 108 macros have no buffers and fmax is far too low. There is no placement yet, so there is no utilization and no post-place area.
 
+### Post-place timing (proposed 2027-01-01)
+
+Goal: one fmax with the memory paths included and no false paths, to replace the core-only number. New script `synth/place.tcl`, run by `make place` in OpenROAD on the `make synth` netlist. No RTL change.
+
+**Floorplan.** The macro is 152.19 × 107.8 µm, and every signal pin is on its left edge. That decides the layout:
+
+- A grid of 10 columns × 14 rows has 140 slots. Leaving out a centered 4 × 8 block leaves exactly 108, so the macros form a ring around one hole for the logic.
+- Columns go in pairs, with the left one mirrored (`MY`), so two pin edges face each other across a shared channel. With this pairing, the columns beside the hole also have their pins facing it.
+- Gaps: 20.14 µm in the pin channels (buffers go there), 5.7 µm between macro backs, 5.6 µm between rows. All are whole sites or rows, so the macros sit on the placement grid. These gaps replace a separate halo setting.
+- Core is about 1,651 × 1,588 µm (2.62 mm²), 81% utilized by macros and cells before buffers. The hole is about 681 × 913 µm, 55% full if all 0.342 mm² of standard cells land in it.
+
+Macros are placed by a loop in the script, not by `macro_placement`. The array is regular, and a fixed grid gives the same result every run.
+
+**Steps**
+
+1. Read the LEFs, the `.lib` files and the netlist. Use the same clock and zero IO delays as `sta.tcl`, with no `set_false_path`.
+2. Make the floorplan, place the macros and fix them, then `place_pins` on metal5/metal6 (the ORFS layers for this platform). Pin positions are left to the tool.
+3. `global_placement`, density about 0.6. It must be above 0.40, which is the cell area over all free area, channels included. Final value goes in the results.
+4. `estimate_parasitics -placement`, then `repair_design` to build the buffer trees. Report WNS.
+5. `repair_timing -setup`, then `detailed_placement` and `check_placement`. Re-estimate parasitics on the legal placement and report the final WNS. If `repair_timing` crashes or makes WNS worse in this 2022 build, it is dropped and logged as a surprise.
+
+**Wire RC.** From the ORFS `setRC.tcl` for Nangate45, same pinned commit, added to `fetch_pdk.sh`. Signals use metal3. The tech LEF has RC values too, but they work out to about half the metal3 capacitance (0.05 against 0.10 fF/µm), which would make the result look too fast.
+
+**What is reported.** Two WNS rows, neither with exclusions: reg-to-reg (flops and macros, both directions), and all paths, which adds the testbench ports. The reg-to-reg row is the fmax quoted, the same rule as above. `report.py` adds both rows, and the post-place area with buffers, to `results/stage5_synth.md`. Log: `results/stage5_place.log`.
+
+**What this number will not cover**
+
+- The clock is ideal: no clock tree, so no skew or insertion delay.
+- Wires are estimated from placement, not routed. Congestion in the pin channels is not checked.
+- No power grid, and hold is not checked.
+
 ### Board
 
 No board is assumed. Simulation and synthesis only (PRD §13, low–medium risk). If bring-up is attempted, it is a separate, optional stage outside this plan.
