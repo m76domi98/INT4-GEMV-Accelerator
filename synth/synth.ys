@@ -1,0 +1,24 @@
+# Yosys synthesis of layer_ctrl to Nangate45. Run from the repo root: make synth
+# Hierarchy is kept so stat gives area per module (tile, requant, weight store, control)
+
+# cell libraries as black boxes, so the macro instances in w_store resolve to the .lib cell
+read_liberty -lib synth/pdk/NangateOpenCellLibrary_typical.lib
+read_liberty -lib synth/pdk/fakeram45_1024x32.lib
+
+# the real RTL, not the fakeram sim model
+read_verilog -sv rtl/layer_ctrl.sv rtl/pe.sv rtl/pe_tile.sv rtl/requant.sv rtl/w_store.sv
+hierarchy -check -top layer_ctrl
+
+# generic synth, then map flops and logic onto Nangate45 cells
+synth -top layer_ctrl
+check -assert  # fail here on undriven or multiply-driven nets, e.g. a macro output that didn't get connected
+dfflibmap -liberty synth/pdk/NangateOpenCellLibrary_typical.lib
+# -constr turns on buffering and sizing (same driver cell and load as ORFS nangate45), without it the high-fanout
+# address nets to 108 macros get no buffers and fmax comes out way too low. -D is the delay target, keep it = CLK_PERIOD
+abc -D 2000 -constr synth/abc.constr -liberty synth/pdk/NangateOpenCellLibrary_typical.lib
+opt_clean -purge
+
+# area per module, macros counted from their own .lib area
+tee -o results/stage5_stat.txt stat -liberty synth/pdk/NangateOpenCellLibrary_typical.lib -liberty synth/pdk/fakeram45_1024x32.lib
+
+write_verilog -noattr -noexpr synth/out/layer_ctrl.v

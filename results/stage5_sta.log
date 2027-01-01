@@ -1,0 +1,138 @@
+OpenSTA 2.3.1 4f13a213e1 Copyright (c) 2021, Parallax Software, Inc.
+License GPLv3: GNU GPL version 3 <http://gnu.org/licenses/gpl.html>
+
+This is free software, and you are free to change and redistribute it
+under certain conditions; type `show_copying' for details. 
+This program comes with ABSOLUTELY NO WARRANTY; for details type `show_warranty'.
+clock_period_ns: 2.0
+---- all paths ----
+Startpoint: _268288_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: u_wstore/g_bank[0].u_ram
+          (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.000    0.000   clock network delay (ideal)
+   0.000    0.000 ^ _268288_/CK (DFF_X1)
+   0.098    0.098 ^ _268288_/Q (DFF_X1)
+   0.077    0.175 ^ _166612_/Z (BUF_X1)
+   0.074    0.249 ^ _166613_/Z (BUF_X1)
+   0.074    0.323 ^ _166633_/Z (BUF_X1)
+   0.077    0.400 ^ _166737_/Z (BUF_X1)
+   0.081    0.481 ^ _166738_/Z (BUF_X1)
+   0.082    0.563 ^ _166739_/Z (BUF_X1)
+   0.078    0.642 ^ _167345_/Z (BUF_X1)
+   0.076    0.717 ^ _167607_/Z (BUF_X1)
+   0.073    0.790 ^ _168478_/Z (BUF_X1)
+   0.075    0.865 ^ _168479_/Z (BUF_X1)
+  24.498   25.363 ^ _171973_/Z (MUX2_X1)
+1188.694 1214.057 v u_wstore/_2945_/ZN (INV_X1)
+   0.000 1214.058 v u_wstore/g_bank[0].u_ram/w_mask_in[0] (fakeram45_1024x32)
+         1214.058   data arrival time
+
+   2.000    2.000   clock clk (rise edge)
+   0.000    2.000   clock network delay (ideal)
+   0.000    2.000   clock reconvergence pessimism
+            2.000 ^ u_wstore/g_bank[0].u_ram/clk (fakeram45_1024x32)
+  -0.050    1.950   library setup time
+            1.950   data required time
+-----------------------------------------------------------
+            1.950   data required time
+         -1214.058   data arrival time
+-----------------------------------------------------------
+         -1212.108   slack (VIOLATED)
+
+
+worst slack -1212.108
+macros: 108 input_pins: 8208
+---- core ----
+Startpoint: _268285_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _252563_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.000    0.000   clock network delay (ideal)
+   0.000    0.000 ^ _268285_/CK (DFF_X1)
+   0.084    0.084 ^ _268285_/Q (DFF_X1)
+   0.043    0.127 ^ _145685_/Z (BUF_X1)
+   0.027    0.154 v _145723_/ZN (INV_X1)
+   0.086    0.241 ^ _145724_/ZN (NOR2_X1)
+   0.079    0.319 ^ _172241_/Z (BUF_X1)
+   0.069    0.388 ^ _172242_/Z (BUF_X1)
+   0.073    0.461 ^ _172517_/Z (BUF_X1)
+   0.073    0.534 ^ _173155_/Z (BUF_X1)
+   0.076    0.611 ^ _173156_/Z (BUF_X1)
+   0.092    0.703 ^ _173157_/Z (CLKBUF_X1)
+   0.022    0.724 v _173159_/ZN (AOI22_X1)
+   0.038    0.762 ^ _173160_/ZN (AOI21_X1)
+   0.013    0.774 v _173201_/ZN (NOR4_X1)
+   0.028    0.802 ^ _173257_/ZN (AOI21_X1)
+   0.014    0.816 v _173363_/ZN (NOR3_X1)
+   0.023    0.839 ^ _173364_/ZN (NAND3_X1)
+   0.028    0.866 v _174154_/ZN (OAI211_X1)
+   0.027    0.894 ^ _175983_/ZN (AOI21_X1)
+   0.051    0.945 ^ u_requant/_2275_/Z (BUF_X1)
+   0.071    1.016 ^ u_requant/_2276_/Z (BUF_X1)
+   0.074    1.089 ^ u_requant/_2277_/Z (BUF_X1)
+   0.070    1.159 ^ u_requant/_2278_/Z (BUF_X1)
+   0.032    1.190 v u_requant/_3278_/ZN (NAND3_X1)
+   0.039    1.229 v u_requant/_3281_/ZN (AND3_X1)
+   0.042    1.271 ^ u_requant/_3282_/ZN (NOR2_X1)
+   0.044    1.315 ^ u_requant/_3362_/ZN (XNOR2_X1)
+   0.012    1.328 v u_requant/_3363_/ZN (INV_X1)
+   0.086    1.413 v u_requant/_3383_/ZN (OR3_X1)
+   0.022    1.435 ^ u_requant/_3483_/ZN (NAND2_X1)
+   0.060    1.495 ^ u_requant/_3484_/Z (XOR2_X1)
+   0.050    1.545 ^ u_requant/_3485_/ZN (XNOR2_X1)
+   0.051    1.596 ^ u_requant/_3595_/ZN (XNOR2_X1)
+   0.065    1.661 ^ u_requant/_3597_/Z (XOR2_X1)
+   0.053    1.714 ^ u_requant/_3687_/ZN (XNOR2_X1)
+   0.067    1.781 ^ u_requant/_3691_/Z (XOR2_X1)
+   0.030    1.811 v u_requant/_3778_/ZN (XNOR2_X1)
+   0.061    1.872 v u_requant/_3780_/Z (XOR2_X1)
+   0.031    1.903 ^ u_requant/_4384_/ZN (OAI21_X1)
+   0.029    1.932 v u_requant/_4385_/ZN (AOI21_X1)
+   0.045    1.977 ^ u_requant/_4386_/ZN (OAI211_X1)
+   0.027    2.004 v u_requant/_4387_/ZN (AOI21_X1)
+   0.049    2.052 ^ u_requant/_4388_/ZN (OAI21_X1)
+   0.028    2.081 v u_requant/_4390_/ZN (AOI21_X1)
+   0.065    2.145 ^ u_requant/_4391_/ZN (OAI21_X1)
+   0.031    2.176 v u_requant/_4392_/ZN (AOI21_X1)
+   0.126    2.302 ^ u_requant/_4393_/ZN (OAI33_X1)
+   0.028    2.330 v u_requant/_4395_/ZN (OAI21_X1)
+   0.049    2.379 v u_requant/_4396_/ZN (AND3_X1)
+   0.104    2.483 ^ u_requant/_4397_/ZN (OAI33_X1)
+   0.038    2.521 v u_requant/_4398_/ZN (OAI21_X1)
+   0.055    2.577 ^ u_requant/_4399_/ZN (AOI21_X1)
+   0.035    2.611 v u_requant/_4400_/ZN (OAI21_X1)
+   0.059    2.671 v u_requant/_4438_/Z (XOR2_X1)
+   0.139    2.810 ^ u_requant/_4446_/ZN (OAI22_X1)
+   0.017    2.826 v u_requant/_4452_/ZN (AOI21_X1)
+   0.045    2.871 v _196914_/Z (BUF_X1)
+   0.043    2.914 v _196950_/Z (BUF_X1)
+   0.060    2.973 v _198965_/Z (CLKBUF_X1)
+   0.072    3.045 v _200598_/Z (CLKBUF_X1)
+   0.067    3.112 v _200670_/Z (MUX2_X1)
+   0.000    3.112 v _252563_/D (DFF_X1)
+            3.112   data arrival time
+
+   2.000    2.000   clock clk (rise edge)
+   0.000    2.000   clock network delay (ideal)
+   0.000    2.000   clock reconvergence pessimism
+            2.000 ^ _252563_/CK (DFF_X1)
+  -0.041    1.959   library setup time
+            1.959   data required time
+-----------------------------------------------------------
+            1.959   data required time
+           -3.112   data arrival time
+-----------------------------------------------------------
+           -1.153   slack (VIOLATED)
+
+
+worst slack -1.153

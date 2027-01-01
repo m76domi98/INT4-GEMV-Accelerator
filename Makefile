@@ -12,9 +12,10 @@ ifeq ($(SIM),icarus)
 COMPILE_ARGS += -g2012
 endif
 
-include $(shell cocotb-config --makefiles)/Makefile.sim
+# -include so make synth/sta still work in the EDA env where cocotb isn't installed
+-include $(shell cocotb-config --makefiles 2>/dev/null)/Makefile.sim
 
-.PHONY: test test-pe test-tile test-requant test-layer test-layer-full test-layer-iso test-layer-sticky export golden results
+.PHONY: synth-pdk synth sta test test-pe test-tile test-requant test-layer test-layer-full test-layer-iso test-layer-sticky export golden results
 
 EXPORT_NPZ := export/out/layer15_up_proj.npz
 
@@ -30,16 +31,21 @@ TILE_K ?= 576
 test-tile:
 	TILE_ROWS=$(TILE_ROWS) TILE_K=$(TILE_K) COMPILE_ARGS="-Ppe_tile.TILE_ROWS=$(TILE_ROWS) -Ppe_tile.K=$(TILE_K)" $(MAKE) sim TOPLEVEL=pe_tile MODULE=test_tile VERILOG_SOURCES="rtl/pe.sv rtl/pe_tile.sv" SIM_BUILD=sim_build/pe_tile
 
-LAYER_SOURCES := rtl/layer_ctrl.sv rtl/pe.sv rtl/pe_tile.sv rtl/requant.sv
+# everything under layer_ctrl. fakeram45_1024x32.sv is the sim model of the SRAM macro, synthesis links the .lib instead
+CORE_SOURCES  := rtl/pe.sv rtl/pe_tile.sv rtl/requant.sv rtl/w_store.sv rtl/fakeram45_1024x32.sv
+LAYER_SOURCES := rtl/layer_ctrl.sv $(CORE_SOURCES)
 
 test-requant:
 	rm -rf sim_build/requant
 	$(MAKE) sim TOPLEVEL=requant MODULE=test_requant VERILOG_SOURCES=rtl/requant.sv SIM_BUILD=sim_build/requant
 
 # Routine: two vectors plus a repeat from reset. Slow, log the runtime in results.
+# one build folder per variant, so A and B can run at the same time without wiping each other's build
+LAYER_BUILD = sim_build/layer_$(or $(VARIANT),pc)
+
 test-layer:
-	rm -rf sim_build/layer
-	$(MAKE) sim TOPLEVEL=layer_ctrl MODULE=test_layer VERILOG_SOURCES="$(LAYER_SOURCES)" SIM_BUILD=sim_build/layer
+	rm -rf $(LAYER_BUILD)
+	$(MAKE) sim TOPLEVEL=layer_ctrl MODULE=test_layer VERILOG_SOURCES="$(LAYER_SOURCES)" SIM_BUILD=$(LAYER_BUILD)
 
 # Variant B (Stage 4): same RTL, per-tensor output scale. Only the M_r values loaded into m_mem change.
 test-layer-iso:
@@ -55,7 +61,7 @@ test-layer-sticky:
 	sed 's/clr_pipe\[0\][ ]*<=[ ]*issue_clr;/clr_pipe[0] <= issue_clr \&\& (grp != 1);/' rtl/layer_ctrl.sv > sim_build/broken/layer_ctrl.sv
 	grep -q 'grp != 1' sim_build/broken/layer_ctrl.sv
 	rm -rf sim_build/layer_sticky
-	$(MAKE) sim TOPLEVEL=layer_ctrl MODULE=test_layer_sticky VERILOG_SOURCES="sim_build/broken/layer_ctrl.sv rtl/pe.sv rtl/pe_tile.sv rtl/requant.sv" SIM_BUILD=sim_build/layer_sticky
+	$(MAKE) sim TOPLEVEL=layer_ctrl MODULE=test_layer_sticky VERILOG_SOURCES="sim_build/broken/layer_ctrl.sv $(CORE_SOURCES)" SIM_BUILD=sim_build/layer_sticky
 
 # Second mutant: the real control with the sticky flag disabled. The sticky test must fail on its err_sticky assertion.
 test-layer-noflag:
@@ -63,7 +69,7 @@ test-layer-noflag:
 	sed 's/err_sticky[ ]*<=[ ]*1.b1;.*/; \/\/ mutant: flag disabled/' rtl/layer_ctrl.sv > sim_build/broken/layer_ctrl_noflag.sv
 	grep -q 'mutant: flag disabled' sim_build/broken/layer_ctrl_noflag.sv
 	rm -rf sim_build/layer_noflag
-	$(MAKE) sim TOPLEVEL=layer_ctrl MODULE=test_layer_sticky VERILOG_SOURCES="sim_build/broken/layer_ctrl_noflag.sv rtl/pe.sv rtl/pe_tile.sv rtl/requant.sv" SIM_BUILD=sim_build/layer_noflag
+	$(MAKE) sim TOPLEVEL=layer_ctrl MODULE=test_layer_sticky VERILOG_SOURCES="sim_build/broken/layer_ctrl_noflag.sv $(CORE_SOURCES)" SIM_BUILD=sim_build/layer_noflag
 
 $(EXPORT_NPZ): export/export_layer.py
 	python3 export/export_layer.py
@@ -75,3 +81,21 @@ golden: $(EXPORT_NPZ)
 
 results:
 	@echo "make results: not implemented yet (Stage 6, results/)" && exit 1
+
+# ---- Stage 5: synthesis (Yosys + OpenSTA, Nangate45). Needs yosys and sta on PATH ----
+YOSYS ?= yosys
+STA   ?= sta
+# target clock in ns (make can't take a comment on the same line, it'd end up in the value). The report gives achieved fmax, not this
+CLK_PERIOD ?= 2.0
+
+synth-pdk:
+	bash synth/fetch_pdk.sh
+
+synth: synth-pdk
+	mkdir -p synth/out
+	$(YOSYS) -q -l results/stage5_synth.log -s synth/synth.ys
+
+sta:
+	CLK_PERIOD=$(CLK_PERIOD) $(STA) -exit synth/sta.tcl > results/stage5_sta.log  # no tee, so a failed sta fails make
+	grep -E 'worst slack|^---- ' results/stage5_sta.log
+	python3 synth/report.py

@@ -135,7 +135,7 @@ The [decision log](decision-log.md) records the choices and revisions in order. 
 
 ## 6. What the evidence shows
 
-Two different comparisons answer two different questions. **Bit-exact verification** asks whether the RTL produces the same integer codes as Python. **Numerical evaluation** asks how far those quantized outputs are from the float layer. For each variant, the recorded RTL tests check all 1,536 rows on `cal0` and `test0`, compare the saturation count, monitor every issued term, and repeat the first vector from reset. The Python model evaluates all 175 vectors. [Variant A simulation](../results/stage4_layer_pc.log) · [Variant B simulation](../results/stage4_layer_iso.log)
+Two different comparisons answer two different questions. **Bit-exact verification** asks whether the RTL produces the same integer codes as Python. **Numerical evaluation** asks how far those quantized outputs are from the float layer. For each variant, the recorded RTL tests check all 1,536 rows on `cal0` and `test0`, compare the saturation count, monitor every issued term, and repeat the first vector from reset. The Python model evaluates all 175 vectors, and the full RTL run (`make test-layer-full`) matches it bit-exact on all 175 for both variants ([A](../results/full_pc.log), [B](../results/full_iso.log)). [Variant A simulation](../results/stage4_layer_pc.log) · [Variant B simulation](../results/stage4_layer_iso.log)
 
 | Output scale | Split | Maximum absolute error | RMSE | Saturations |
 | --- | --- | ---: | ---: | ---: |
@@ -152,7 +152,7 @@ The float projection starts with the original weights and activations. Convertin
 
 With per-channel scaling, each row's largest **float** calibration output is placed at the edge of the symmetric scale. Quantizing weights and inputs changes the dot product, so some outputs exceed the INT8 limits even on calibration vectors. Held-out outputs can also exceed the observed calibration range. In the held-out split, 87 of the 100 largest per-channel errors were saturated. The shared scale gave smaller rows more room and had zero held-out saturations in this export. The calibration max-error gap is small enough that the recorded bootstrap interval crosses zero, and RMSE favors different schemes on the two splits. These results describe this layer, these prompts, and these scale rules. [Calibration and clipping diagnostics](design/01-spec-golden.md)
 
-The full 175-vector RTL regression is deferred. **Synthesis** maps the RTL to hardware cells so the study can estimate area and, with timing analysis, the maximum clock frequency. Both variants load the same RTL structure, including the multiplier table, so synthesis characterizes that shared design. The remaining work in the [stage plan](PLAN.md) covers synthesis, deeper error attribution by row and magnitude, and a more realistic cycle model.
+**Synthesis** maps the RTL to hardware cells so the study can estimate area and, with timing analysis, the maximum clock frequency. Both variants load the same RTL structure, including the multiplier table, so synthesis characterizes that shared design. The remaining work in the [stage plan](PLAN.md) covers synthesis, deeper error attribution by row and magnitude, and a more realistic cycle model.
 
 ## 7. Where to start in the repo
 

@@ -1,0 +1,258 @@
+
+14. Printing statistics.
+
+=== $paramod$10342d886190a4ac55ee7d8cc37facc9ab3be954\pe ===
+
+   Number of wires:                378
+   Number of wire bits:            408
+   Number of public wires:           6
+   Number of public wire bits:      36
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                372
+     AND2_X1                        15
+     AND3_X1                        12
+     AND4_X1                         3
+     AOI211_X1                       1
+     AOI21_X1                       30
+     AOI221_X1                       2
+     AOI22_X1                        6
+     BUF_X1                         17
+     DFF_X1                         21
+     INV_X1                         38
+     MUX2_X1                         4
+     NAND2_X1                       38
+     NAND3_X1                        6
+     NAND4_X1                        3
+     NOR2_X1                        32
+     NOR3_X1                         3
+     NOR4_X1                         1
+     OAI211_X1                       5
+     OAI21_X1                       49
+     OAI22_X1                        1
+     OAI33_X1                        1
+     OR2_X1                         12
+     OR3_X1                         11
+     OR4_X1                          1
+     XNOR2_X1                       42
+     XOR2_X1                        18
+
+   Chip area for module '$paramod$10342d886190a4ac55ee7d8cc37facc9ab3be954\pe': 474.810000
+     of which used for sequential elements: 94.962000 (20.00%)
+
+=== $paramod$a40a2a69ab902ee92a51df848e1627d39420384b\pe_tile ===
+
+   Number of wires:                 59
+   Number of wire bits:            173
+   Number of public wires:           8
+   Number of public wire bits:     122
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 55
+     $paramod$10342d886190a4ac55ee7d8cc37facc9ab3be954\pe      4
+     AND2_X1                         3
+     AND3_X1                         1
+     AOI21_X1                        4
+     AOI22_X1                        1
+     BUF_X1                          1
+     DFF_X1                         11
+     INV_X1                          5
+     MUX2_X1                         1
+     NAND2_X1                        8
+     NAND3_X1                        2
+     NAND4_X1                        1
+     NOR2_X1                         4
+     NOR4_X1                         2
+     OAI211_X1                       1
+     OR3_X1                          2
+     XNOR2_X1                        3
+     XOR2_X1                         1
+
+   Area for cell type $paramod$10342d886190a4ac55ee7d8cc37facc9ab3be954\pe is unknown!
+
+   Chip area for module '$paramod$a40a2a69ab902ee92a51df848e1627d39420384b\pe_tile': 91.238000
+     of which used for sequential elements: 144.704000 (158.60%)
+
+=== $paramod\w_store\WORDS=s32'00000000000000110110000000000000 ===
+
+   Number of wires:               2908
+   Number of wire bits:           6340
+   Number of public wires:         116
+   Number of public wire bits:    3548
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               2917
+     AND2_X1                        19
+     AND3_X1                        18
+     AND4_X1                        48
+     AOI211_X1                      17
+     AOI21_X1                       19
+     AOI221_X1                      15
+     AOI222_X1                     449
+     AOI22_X1                     1008
+     BUF_X1                        332
+     CLKBUF_X1                      24
+     DFF_X1                          8
+     INV_X1                         37
+     MUX2_X1                         8
+     NAND2_X1                       88
+     NAND3_X1                       73
+     NAND4_X1                      289
+     NOR2_X1                       207
+     NOR3_X1                        34
+     NOR4_X1                        61
+     OAI221_X1                       1
+     OAI33_X1                        5
+     OR2_X1                          8
+     OR3_X1                         13
+     OR4_X1                         28
+     fakeram45_1024x32             108
+
+   Chip area for module '$paramod\w_store\WORDS=s32'00000000000000110110000000000000': 1775591.496000
+     of which used for sequential elements: 180.880000 (0.01%)
+
+=== layer_ctrl ===
+
+   Number of wires:             149368
+   Number of wire bits:         187565
+   Number of public wires:        3689
+   Number of public wire bits:   41879
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:             145736
+     $paramod$a40a2a69ab902ee92a51df848e1627d39420384b\pe_tile      1
+     $paramod\w_store\WORDS=s32'00000000000000110110000000000000      1
+     AND2_X1                       249
+     AND3_X1                        52
+     AND4_X1                        12
+     AOI211_X1                     791
+     AOI21_X1                    10143
+     AOI221_X1                     391
+     AOI222_X1                     550
+     AOI22_X1                    12497
+     BUF_X1                       8101
+     CLKBUF_X1                    5610
+     DFF_X1                      41585
+     INV_X1                       1289
+     MUX2_X1                     44299
+     NAND2_X1                     2648
+     NAND3_X1                      493
+     NAND4_X1                       12
+     NOR2_X1                      5187
+     NOR3_X1                       323
+     NOR4_X1                      1671
+     OAI211_X1                    1959
+     OAI21_X1                     4938
+     OAI221_X1                    1130
+     OAI222_X1                      29
+     OAI22_X1                      568
+     OAI33_X1                        5
+     OR2_X1                       1065
+     OR3_X1                         76
+     OR4_X1                         13
+     XNOR2_X1                       24
+     XOR2_X1                        23
+     requant                         1
+
+   Area for cell type \requant is unknown!
+   Area for cell type $paramod$a40a2a69ab902ee92a51df848e1627d39420384b\pe_tile is unknown!
+   Area for cell type $paramod\w_store\WORDS=s32'00000000000000110110000000000000 is unknown!
+
+   Chip area for module '\layer_ctrl': 333950.498000
+     of which used for sequential elements: 188228.250000 (56.36%)
+
+=== requant ===
+
+   Number of wires:               2265
+   Number of wire bits:           2327
+   Number of public wires:           8
+   Number of public wire bits:      60
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               2266
+     AND2_X1                       109
+     AND3_X1                        56
+     AND4_X1                        36
+     AOI211_X1                       3
+     AOI21_X1                      199
+     AOI22_X1                       55
+     BUF_X1                        108
+     CLKBUF_X1                       1
+     DFF_X1                         11
+     INV_X1                         84
+     MUX2_X1                         2
+     NAND2_X1                      331
+     NAND3_X1                       68
+     NAND4_X1                       11
+     NOR2_X1                       269
+     NOR3_X1                        34
+     NOR4_X1                         1
+     OAI211_X1                       5
+     OAI21_X1                      172
+     OAI22_X1                       16
+     OAI33_X1                        2
+     OR2_X1                         69
+     OR3_X1                         60
+     OR4_X1                          2
+     XNOR2_X1                      300
+     XOR2_X1                       262
+
+   Chip area for module '\requant': 2593.234000
+     of which used for sequential elements: 188277.992000 (7260.35%)
+
+=== design hierarchy ===
+
+   layer_ctrl                        1
+     $paramod$a40a2a69ab902ee92a51df848e1627d39420384b\pe_tile      1
+       $paramod$10342d886190a4ac55ee7d8cc37facc9ab3be954\pe      4
+     $paramod\w_store\WORDS=s32'00000000000000110110000000000000      1
+     requant                         1
+
+   Number of wires:             156112
+   Number of wire bits:         198037
+   Number of public wires:        3845
+   Number of public wire bits:   45753
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:             152455
+     AND2_X1                       440
+     AND3_X1                       175
+     AND4_X1                       108
+     AOI211_X1                     815
+     AOI21_X1                    10485
+     AOI221_X1                     414
+     AOI222_X1                     999
+     AOI22_X1                    13585
+     BUF_X1                       8610
+     CLKBUF_X1                    5635
+     DFF_X1                      41699
+     INV_X1                       1567
+     MUX2_X1                     44326
+     NAND2_X1                     3227
+     NAND3_X1                      660
+     NAND4_X1                      325
+     NOR2_X1                      5795
+     NOR3_X1                       403
+     NOR4_X1                      1739
+     OAI211_X1                    1985
+     OAI21_X1                     5306
+     OAI221_X1                    1131
+     OAI222_X1                      29
+     OAI22_X1                      588
+     OAI33_X1                       16
+     OR2_X1                       1190
+     OR3_X1                        195
+     OR4_X1                         47
+     XNOR2_X1                      495
+     XOR2_X1                       358
+     fakeram45_1024x32             108
+
+   Chip area for top module '\layer_ctrl': 2114125.706000
+     of which used for sequential elements: 188277.992000 (8.91%)
+
