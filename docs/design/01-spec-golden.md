@@ -173,3 +173,5 @@ The Surprises entry of 2026-10-09 above says the calibration saturations are cau
 - The 2026-10-10 bootstrap interval resampled tokens. Tokens from one prompt are correlated, so that interval is probably too narrow.
 
 Numbers: `results/stage6_error.log`, from `make results`. Analysis: [06-error-analysis](06-error-analysis.md). The frozen sections and the predictions are unchanged.
+
+**Correction (2027-01-01).** The test-split bullet above is worded wrong. 1,056 of the 1,266 test saturations (83%) had a float output already outside the calibrated range. 1225 is the count from a separate float-only run.

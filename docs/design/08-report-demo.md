@@ -1,59 +1,26 @@
-# Stage 8: Report and Demo
+# Stage 8: Report and demo
 
-**Status:** Not started · **Weeks:** 10 · **Depends on:** Stages 1–6 (Stage 7 if done)
-**Exit criterion:** Report and demo submitted.
+**Not started.**
 
-## Goal
+## Report, 6 to 10 pages
 
-Write the 6–10 page report and record or give the demo. PRD §11 deliverables 2, 3, 5.
+1. The question and why I care about it
+2. How I did it
+3. Results: area, speed, cycles, error
+4. Where the error comes from, and what I predicted vs. what happened
+5. What didn't work
+6. Limits
+7. What I'd do next
 
-## Inputs
+Every number has to come from a script or a log, not from memory.
 
-- All stage design docs and results tables
-- Decision log
-- Week 1 spec with predicted results
+## Demo, 3 to 5 minutes
 
-## Design
+One `make` command rebuilding the results, one exact-match test passing, and the error plot.
 
-### Report outline (PRD §11, 6–10 pages)
+## To do
 
-1. Question (PRD §3) and why decode-time GEMV (PRD §2)
-2. Method: model, layer, numeric format, golden model, design, variants
-3. Results: area, fmax, cycles, error, from the generated table
-4. Analysis: Stage 6 findings, with predicted vs. measured
-5. Negative results and failed variants (PRD §9, honesty)
-6. Limitations: simulation and synthesis only (if no board); scope
-7. Future Work (PRD §16)
-
-### Demo
-
-Short, 3–5 minutes. Show: one `make` command regenerating the results table, one bit-exact test passing, and the error plot.
-
-## Deliverables
-
-- [ ] Report draft, then final
-- [ ] Results table and figures regenerated from a clean checkout
-- [ ] README: setup, tests, data regeneration (PRD §9)
-- [ ] Demo recorded or scheduled
-- [ ] Final CHANGELOG entry for the release
-
-## Verification
-
-- Clean-checkout rebuild of every table and figure, with the numbers in the report matching the generated output.
-- Read the Week 1 predictions and the measured results side by side.
-
-## Decisions
-
-_Log in [decision-log](../decision-log.md)._
-
-## Risks
-
-- Report written from memory rather than from logs. Mitigation: each figure cites its script and log.
-
-## Results
-
-_Filled at exit._
-
-## Surprises
-
-_Filled as they happen._
+- [ ] Report
+- [ ] Rebuild all the tables and plots from a fresh clone
+- [ ] Demo
+- [ ] Final changelog entry
