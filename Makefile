@@ -79,8 +79,12 @@ export: $(EXPORT_NPZ)
 golden: $(EXPORT_NPZ)
 	python3 model/check_golden.py | tee results/stage1_golden.log
 
+# Stage 4 table + Stage 6 error analysis, about 1 min. Reads the committed sim logs for cycles, reruns no simulation or synthesis.
+# Exports only if the npz is missing. A plain prerequisite would also re-export (and need torch) whenever export_layer.py has a newer timestamp
 results:
-	@echo "make results: not implemented yet (Stage 6, results/)" && exit 1
+	test -f $(EXPORT_NPZ) || $(MAKE) export
+	python3 model/compare_variants.py
+	python3 model/error_analysis.py
 
 # ---- Stage 5: synthesis (Yosys + OpenSTA, Nangate45). Needs yosys, sta and openroad on PATH ----
 YOSYS ?= yosys

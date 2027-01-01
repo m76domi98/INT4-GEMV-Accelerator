@@ -26,6 +26,12 @@ results/*
 !results/stage4_layer_iso.log
 !results/full_pc.log
 !results/full_iso.log
+!results/stage6_error.log
+!results/stage6_error.md
+!results/stage6_source.png
+!results/stage6_rows.png
+!results/stage6_magnitude.png
+!results/stage6_channels.png
 
 # Personal git notes, kept local only
 docs/git-workflow.md

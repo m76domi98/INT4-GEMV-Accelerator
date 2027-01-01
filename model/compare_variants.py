@@ -43,7 +43,7 @@ def main() -> None:
             )
     lines.append(f"\nm_iso range {m_iso.min()}..{m_iso.max()}, m_pc range {data['m_pc'].min()}..{data['m_pc'].max()}")
     out = "\n".join(lines)
-    with open(os.path.join(RESULTS_DIR, "stage4_variants.md"), "w") as f:
+    with open(os.path.join(RESULTS_DIR, "stage4_variants.md"), "w", newline="\n") as f:  # LF on Windows too
         f.write(out + "\n")
     print(out)
 
