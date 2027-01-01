@@ -15,7 +15,7 @@ endif
 # -include so make synth/sta still work in the EDA env where cocotb isn't installed
 -include $(shell cocotb-config --makefiles 2>/dev/null)/Makefile.sim
 
-.PHONY: synth-pdk synth sta test test-pe test-tile test-requant test-layer test-layer-full test-layer-iso test-layer-sticky export golden results
+.PHONY: synth-pdk synth sta place test test-pe test-tile test-requant test-layer test-layer-full test-layer-iso test-layer-sticky export golden results
 
 EXPORT_NPZ := export/out/layer15_up_proj.npz
 
@@ -82,9 +82,10 @@ golden: $(EXPORT_NPZ)
 results:
 	@echo "make results: not implemented yet (Stage 6, results/)" && exit 1
 
-# ---- Stage 5: synthesis (Yosys + OpenSTA, Nangate45). Needs yosys and sta on PATH ----
+# ---- Stage 5: synthesis (Yosys + OpenSTA, Nangate45). Needs yosys, sta and openroad on PATH ----
 YOSYS ?= yosys
 STA   ?= sta
+OPENROAD ?= openroad
 # target clock in ns (make can't take a comment on the same line, it'd end up in the value). The report gives achieved fmax, not this
 CLK_PERIOD ?= 2.0
 
@@ -98,4 +99,10 @@ synth: synth-pdk
 sta:
 	CLK_PERIOD=$(CLK_PERIOD) $(STA) -exit synth/sta.tcl > results/stage5_sta.log  # no tee, so a failed sta fails make
 	grep -E 'worst slack|^---- ' results/stage5_sta.log
+	python3 synth/report.py
+
+# floorplan + place + buffer, about 7 min. Needs the make synth netlist. This is where the quoted fmax comes from
+place: synth-pdk
+	CLK_PERIOD=$(CLK_PERIOD) $(OPENROAD) -exit synth/place.tcl > results/stage5_place.log
+	grep -E 'worst slack|^---- ' results/stage5_place.log
 	python3 synth/report.py
