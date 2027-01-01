@@ -15,8 +15,8 @@ Scope and requirements: [PRD](PRD%20Decode-Time%20INT4%20GEMV%20Accelerator%20St
 | 0 | Repo, tooling, fresh-clone check | Done |
 | 1 | Frozen spec, integer golden model, error bound | Done. P1 failed on the isolated comparison and is reported as a failed prediction |
 | 2 | MAC processing element and 4-row output-stationary tile | Done. Bit-exact in Icarus simulation |
-| 3 | Layer controller, requantization, sticky error flag | Done for two vectors. Full 175-vector RTL run deferred |
-| 4 | Variant A (per-channel output scale) and B (per-tensor output scale), same RTL | Done for two vectors per variant. Error figures come from the golden model over all vectors |
+| 3 | Layer controller, requantization, sticky error flag | Done. Full 175-vector RTL run passes on both variants |
+| 4 | Variant A (per-channel output scale) and B (per-tensor output scale), same RTL | Done. RTL bit-exact on all 175 vectors per variant, so the golden-model error figures hold for the RTL |
 | 5 | Synthesis with Yosys and OpenROAD | Not started |
 | 6 | Error analysis | Not started |
 | 7 | Cycle model with read latency | Not started |
@@ -118,7 +118,7 @@ make test
 | `make test-layer-sticky` | Sticky-error test against a copy of the control that drops `clr` on group 1 | Stage 3, Icarus only |
 | `make test-layer-noflag` | Mutant check: the sticky test must fail with the error flag disabled | Stage 3, Icarus only |
 | `make test-layer-iso` | Same as `make test-layer` with the Variant B `M_r` table (per-tensor output scale). Needs `make export` first. About 4 minutes | Stage 4, Icarus only |
-| `make test-layer-full` | All 175 vectors, run once and logged | Stage 3, **not run, deferred** (about 4 hours) |
+| `make test-layer-full` | All 175 vectors, run once and logged | Stage 3. Passed on both variants, about 1 h 50 min each on the ECE server |
 | `make results` | Regenerates tables, plots, and logs | Stage 6 (not implemented) |
 
 ### Full regression
@@ -138,7 +138,7 @@ make test-layer-noflag
 make test-layer-iso
 ```
 
-`make test-layer-full` is not part of the regression. It is deferred until there is a faster run path.
+`make test-layer-full` is not part of the regression. Run it per variant (`make test-layer-full`, `VARIANT=iso make test-layer-full`) on a machine that can spare about 2 hours each. Last run 2026-12-31: PASS on both.
 
 ## References
 
@@ -155,8 +155,8 @@ MIT. See [LICENSE](LICENSE).
 
 - **What:** a SystemVerilog accelerator for one decode-time LLM layer (SmolLM2-135M, 1536 × 576, INT4 weights, INT8 activations).
 - **Why:** decode is a GEMV, so the limit is reading weights, not multiplying. This project builds the hardware for that workload and records what it costs.
-- **Built so far:** the golden model, the PE and 4-row tile, the layer controller, and the requant unit. All bit-exact in Icarus simulation, on two vectors for the full layer.
+- **Built so far:** the golden model, the PE and 4-row tile, the layer controller, and the requant unit. All bit-exact in Icarus simulation, on all 175 vectors for the full layer.
 - **Requantization, the design choice I compared:** each row's 21-bit sum is scaled back to INT8 by a per-row multiplier `M_r`. Variant A uses a scale per row, B uses one for the whole output. Weights are identical.
 - **Result:** the per-channel prediction failed. On held-out data, per-tensor has lower max error, mostly because per-channel rows clip with no headroom. RMSE is close. No claim that either is better.
-- **Not done:** the full 175-vector RTL run, synthesis, error analysis, the cycle model with read latency, and the report.
+- **Not done:** post-place fmax, error analysis, the cycle model with read latency, and the report.
 - **Simulation only.** No board, no synthesis numbers yet.

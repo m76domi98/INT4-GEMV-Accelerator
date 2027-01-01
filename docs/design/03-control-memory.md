@@ -1,6 +1,6 @@
 # Stage 3: Control and Memory
 
-**Status:** Done 2026-10-11 on two of 175 vectors. **Full 175-vector run NOT RUN, deferred** until hardware can take it (about 4 h, too slow on the current laptop). · **Weeks:** 4 · **Depends on:** Stage 2 (tile passes)
+**Status:** Done 2026-10-11 on two of 175 vectors. Full 175-vector run passed 2026-12-31 on both variants (ecetesla1, about 1 h 50 min each). · **Weeks:** 4 · **Depends on:** Stage 2 (tile passes)
 **Exit criterion:** A full layer runs in simulation and matches the golden model bit-exact.
 
 ## Goal
@@ -70,7 +70,7 @@ Wrap the tile in control and storage so one full layer runs per run. PRD FR5, FR
 - [x] Requant unit test against `gemv_int`, on the same vectors: random accumulators, the ±2^20 extremes, and the export's M_r extremes (1,723 and 30,917 for `m_pc`)
 - [x] Control FSM and memory interfaces `rtl/layer_ctrl.sv`
 - [x] Full-layer cocotb test on real exported data, bit-exact, element by element, every row. Routine target `make test-layer` runs two vectors, one from `x_cal_int` and one from `x_test_int`. Runtime of each run is logged. **Met on the routine two vectors.**
-- [ ] **NOT RUN, deferred:** the full set of 175 vectors, `make test-layer-full`, run once and logged, not part of routine regression. Deferred 2026-10-11: about 4 h on the current laptop, not practical to run. The target exists and is unrun. Stage 3's exit rests on the two routine vectors until this is run.
+- [x] The full set of 175 vectors, `make test-layer-full`, run once and logged, not part of routine regression. Deferred 2026-10-11 (about 4 h on the laptop), run 2026-12-31 on the ECE server: PASS on both variants, see Results.
 - [x] Control `clr` compared with the testbench `clr` on every term
 - [x] Sticky error test, run against a deliberately broken copy of the control built by a Makefile target. Production RTL has no fault-injection hook. The test checks that `err_sticky` is set, stays set through idle cycles, and clears only on reset. Stays set across a good run is not tested: the broken copy faults on every run. The no-flag mutant gives the red on the `err_sticky` assertion.
 - [x] Reset test: run twice from reset, same output both times, and `err_sticky` cleared by reset
@@ -98,7 +98,7 @@ _Logged in [decision-log](../decision-log.md) on 2026-10-10._
 
 ## Results
 
-Measured 2026-10-11, WSL, Icarus and cocotb, `make test-layer` (routine target, two vectors). The full 175-vector set is **not run** (deferred, see Deliverables).
+Measured 2026-10-11, WSL, Icarus and cocotb, `make test-layer` (routine target, two vectors). The full 175-vector set was run later, see below.
 
 | Check | Result |
 | --- | --- |
@@ -109,7 +109,7 @@ Measured 2026-10-11, WSL, Icarus and cocotb, `make test-layer` (routine target, 
 | Repeat from reset | Same outputs, `sat`, compute and load cycles |
 | Sticky (`make test-layer-sticky`) | Pass against the broken copy: set, held through idle, cleared by reset |
 | No-flag mutant (`make test-layer-noflag`) | Fails on the `err_sticky` assertion, as designed |
-| Full set (`make test-layer-full`) | **Not run** |
+| Full set (`make test-layer-full`) | PASS, both variants, see below |
 
 Cycle counts, compute-only with one-cycle memory (not decode time):
 
@@ -117,6 +117,15 @@ Cycle counts, compute-only with one-cycle memory (not decode time):
 | --- | --- | --- | --- |
 | `cal0` | 223,488 | 223,298 | 80.2 s |
 | `test0` | 223,488 | 223,298 | 78.0 s |
+
+### Full set, 2026-12-31
+
+`make test-layer-full` on the ECE server (ecetesla1, Icarus and cocotb, `nice -n 19`), run on the Stage 5 banked RTL (`w_store` with 108 SRAM models). All 175 vectors (118 cal, 57 test), every row bit-exact against `gemv_int`, saturation count matched, no term or sticky error, and repeat from reset identical. About 37 s per vector.
+
+| Variant | Vectors | Result | Wall time | Log |
+| --- | --- | --- | --- | --- |
+| A, per-channel (`pc`) | 175 | PASS | 6,487 s (1 h 48 min) | [full_pc.log](../../results/full_pc.log) |
+| B, per-tensor (`iso`) | 175 | PASS | 6,574 s (1 h 50 min) | [full_iso.log](../../results/full_iso.log) |
 
 - Compute: 384 groups × (576 terms + 6 cycles of wait and requant) = 223,488, exactly.
 - Load: 221,184 weight words + 1,536 M_r + 576 activations + 2 handshake cycles = 223,298, exactly.
