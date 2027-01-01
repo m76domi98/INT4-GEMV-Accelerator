@@ -107,6 +107,8 @@ Stage 1 gap correlation (mean abs error gap vs. max|w_r|, all vectors): -0.001. 
 
 Vectors with rms(xh) under half the median: cal [0, 10, 23, 38, 54, 71, 88, 105], test [0, 13, 25, 44]. That is 8 and 4 vectors, the same as the number of prompts (8 and 4), and cal starts at index 0, so these look like the first token of each prompt. The export does not store prompt ids, so this is an inference.
 
+RMSE on those low-activation vectors: A per-channel cal 0.0243, B per-tensor out cal 0.0270, A per-channel test 0.0239, B per-tensor out test 0.0268. Shared floor (weight + activation terms) on them: cal 0.0240, test 0.0236.
+
 ### Error by weight magnitude: INT4 code |q|, its share of the weights and of the weight-rounding MSE
 
 | \|q\| | Share of weights | RMS rounding error / s_r | Share of weight MSE, cal | Share of weight MSE, test | Share of sum(s_r^2) | Share of sum(s_r^2 * channel energy), cal |

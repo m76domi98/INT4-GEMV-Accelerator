@@ -310,6 +310,11 @@ def magnitude_section(cases: dict, ev: dict, wt: dict) -> dict:
     note(f"Vectors with rms(xh) under half the median: cal {low['cal'].tolist()}, test {low['test'].tolist()}. "
          f"That is {len(low['cal'])} and {len(low['test'])} vectors, the same as the number of prompts (8 and 4), and cal starts "
          "at index 0, so these look like the first token of each prompt. The export does not store prompt ids, so this is an inference.")
+    note("RMSE on those low-activation vectors: " + ", ".join(
+        f"{NAME[tag]} {split} {rms(cases[tag][split]['e'][low[split]]):.4f}" for split in SPLITS for tag in TAGS)
+        + f". Shared floor (weight + activation terms) on them: cal "
+        f"{rms((cases['pc']['cal']['terms']['weight'] + cases['pc']['cal']['terms']['act'])[low['cal']]):.4f}, test "
+        f"{rms((cases['pc']['test']['terms']['weight'] + cases['pc']['test']['terms']['act'])[low['test']]):.4f}.")
 
     codes = np.abs(wt["q"])
     unit_err = wt["dw"] / wt["s_r"][:, None]  # rounding error in units of the row's step

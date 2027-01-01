@@ -1,6 +1,6 @@
 # Stage 6: Error Analysis
 
-**Status:** Design written 2027-01-01, in review. No script yet · **Weeks:** 8 · **Depends on:** Stage 4 (results table); Stage 5 optional for the area side
+**Status:** Done 2027-01-01 · **Weeks:** 8 · **Depends on:** Stage 4 (results table); Stage 5 optional for the area side
 **Exit criterion:** Plots and written breakdown complete, including at least one explained surprise.
 
 ## Goal
@@ -70,11 +70,11 @@ Four figures. A is blue and B is orange in every one. Anything that is the same 
 - Axes: 2 rows of panels (cal, test) × 3 columns.
   - Column 1: x = `max|w_r|` (log), y = row RMSE (log). Gray line: the spec's RMS form for that row, from `rms_form()`.
   - Column 2: same x, y = row max abs error (log).
-  - Column 3: x = A's row output scale `s_out_r` (log), y = `MSE_B − MSE_A` (linear, zero line drawn). Gray curve: `(s_out_B² − s_out_r²)/12`, the gap that requant rounding alone would give.
+  - Column 3: x = A's row output scale `s_out_A,r` (log), y = `MSE_B − MSE_A` (zero line drawn). Gray curve: `(s_out_B² − s_out_A,r²)/12`, with the same `s_out_A,r` as the x axis. It is the gap that requant rounding alone would give.
 - Supports "row error is set by the row's weight step": row RMSE rises with `max|w_r|` along the RMS-form line. Rank correlation and the median of measured/RMS-form are printed.
 - Contradicts it: weak rank correlation (below about 0.5), or a consistent offset from the line.
 - **E2 [blind].** The spread around the line is wide, a factor of 2 or more between rows with the same `max|w_r|`. Reason: if a few input channels hold most of the activation energy, a row's error depends on the rounding of a few weights and does not average over 576. The script prints the effective channel count `(Σ E[x_i²])² / Σ E[x_i²]²` to test the reason.
-- **E3 [blind].** On cal, column 3 follows the gray curve: B loses most on rows with a small output range. This is P1's mechanism, located in the output range and not in `max|w_r|`. On test, rows that clip under A fall below the curve. The script reprints the Stage 1 gap correlation (−0.001) and the correlation between `s_out_r` and `max|w_r|`.
+- **E3 [blind].** On cal, column 3 follows the gray curve: B loses most on rows with a small output range. This is P1's mechanism, located in the output range and not in `max|w_r|`. On test, rows that clip under A fall below the curve. The script reprints the Stage 1 gap correlation (−0.001) and the correlation between `s_out_A,r` and `max|w_r|`.
 - The gap in column 3 is a post hoc metric.
 
 **F3. Error by magnitude** (`stage6_magnitude.png`)
@@ -139,15 +139,18 @@ One script, `model/error_analysis.py`. It reuses `evaluate()`, `rms_form()`, `NP
 | `results/stage6_source.png`, `stage6_rows.png`, `stage6_magnitude.png`, `stage6_channels.png` | F1 to F4 |
 
 - All files are written with LF line endings. PNGs are written without the Matplotlib version in the metadata.
-- Repeat check: two runs must give identical bytes for all six files. This holds within one environment. PNG bytes can differ between Matplotlib versions. The committed figures come from NumPy 2.4.3 and Matplotlib 3.10.8, which are newer than the `requirements.txt` pins. The log records this.
+- Repeat check: two runs must give identical bytes for all six files. **This holds within one environment only.** PNG bytes can differ between Matplotlib versions and between operating systems (font rendering), so a Windows run and a run in the pinned WSL venv are not expected to match byte for byte. The committed figures come from Python 3.12.10, NumPy 2.4.3 and Matplotlib 3.10.8 on Windows, which are newer than the `requirements.txt` pins. The log records the versions. Figures use Matplotlib's bundled DejaVu Sans, not a system font.
 
 ### `make results`
 
 ```make
-results: $(EXPORT_NPZ)
+results:
+	test -f $(EXPORT_NPZ) || $(MAKE) export
 	python3 model/compare_variants.py
 	python3 model/error_analysis.py
 ```
+
+As built. The first draft had `results: $(EXPORT_NPZ)`. That prerequisite also re-runs the export whenever `export_layer.py` has a newer timestamp than the `.npz`, which is the case in this checkout, and the export needs torch and the model. `make results` now exports only if the `.npz` is missing.
 
 - It regenerates `stage4_variants.md` and the Stage 6 files. The Stage 4 cycle counts are read from the committed sim logs (`stage4_layer_pc.log`, `stage4_layer_iso.log`).
 - It does not rerun simulation or synthesis, and it does not rewrite the Stage 1 or Stage 5 results.
@@ -167,11 +170,13 @@ results: $(EXPORT_NPZ)
 
 ## Deliverables
 
-- [ ] Error-by-row plot, both variants
-- [ ] Error-by-magnitude plot
-- [ ] Outlier-channel analysis
-- [ ] Written breakdown, with predicted vs. measured comparison
-- [ ] At least one explained surprise, logged in the decision log under type **surprise**
+- [x] Error-by-row plot, both variants: `results/stage6_rows.png`
+- [x] Error-by-magnitude plot: `results/stage6_magnitude.png`
+- [x] Outlier-channel analysis: `results/stage6_channels.png`, ablations A1 and A2
+- [x] Error-by-source plot (added in the design): `results/stage6_source.png`
+- [x] Written breakdown, with predicted vs. measured comparison: Results below, tables in `results/stage6_error.md`
+- [x] At least one explained surprise, logged in the decision log under type **surprise**: six rows dated 2027-01-01
+- [x] `make results` works and repeats byte for byte
 
 ## Verification
 
@@ -180,7 +185,7 @@ results: $(EXPORT_NPZ)
 
 ## Decisions
 
-_Log in [decision-log](../decision-log.md)._
+Logged in the [decision log](../decision-log.md), rows dated 2027-01-01, Stage 6.
 
 ## Risks
 
@@ -188,8 +193,107 @@ _Log in [decision-log](../decision-log.md)._
 
 ## Results
 
-_Filled at exit._
+Source: `make results` on 2027-01-01. Every number below is in `results/stage6_error.log`, and the tables are in `results/stage6_error.md`. Script: `model/error_analysis.py`. Python 3.12.10, NumPy 2.4.3, Matplotlib 3.10.8. Two runs from scratch gave identical bytes for all six Stage 6 files, and `stage4_variants.md` came out unchanged.
+
+The five checks passed: the four terms add to the error (residual 8e-16), max error, RMSE and saturation counts equal `evaluate()` for both variants and both splits, the weight and activation terms are the same arrays for A and B, the shares add to 1, and no calibration clip increases `|e|`.
+
+**Limits, read first.** One layer of one model, 12 short prompts. Tokens from one prompt are correlated, so there are far fewer independent samples than 118 and 57. All of these vectors were measured before this stage, so every metric here is post hoc. There are no intervals or significance tests. The 2026-10-10 bootstrap resampled tokens, so its interval is probably too narrow, and it is not reused. Nothing was tuned to make a prediction pass.
+
+### Error by source (F1)
+
+![Error by source](../../results/stage6_source.png)
+
+| Variant | Split | RMSE | Weight rounding | Activation rounding | Requant rounding | Clipping |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | cal | 0.0972 | 93.88% | 6.09% | 0.15% | −0.11% |
+| A | test | 0.1043 | 83.93% | 5.06% | 0.11% | 10.90% |
+| B | cal | 0.0984 | 92.30% | 6.00% | 1.70% | 0.00% |
+| B | test | 0.0999 | 92.82% | 5.63% | 1.55% | 0.00% |
+
+Shares of MSE. The RMS of each term is in `stage6_error.md`.
+
+- **Mechanism:** INT4 weight rounding makes 84% to 94% of the squared error in every case. It is the same array in A and B, so the output scale can only move the last few percent.
+- The shared floor, the RMSE with a perfect output stage, is 0.0975 on cal and 0.0991 on test. B sits just above it on both splits (0.0984, 0.0999), because its one coarse output step adds 1.55% to 1.70% of rounding error. Requant rounding is plain uniform rounding: measured over predicted `sqrt(mean(s_out²)/12)` is 0.998 to 1.000.
+- A's fine per-row step adds almost nothing (0.15%). What A adds is clipping, and the sign of that flips between splits.
+- **E1 held.** On calibration no clip increases the error, and the clipping share is −0.11%. A's calibration RMSE (0.0972) is below the shared floor (0.0975). On test the clipping share is +10.90%.
+- **This explains the mixed RMSE result from Stage 4.** A wins on cal because clipping to the calibrated range is free there. B wins on test because test outputs leave that range and A clips them. A's RMSE is above B's on 1 of 118 calibration vectors and on 44 of 57 test vectors, so within a split the direction is consistent across tokens.
+
+### Saturation cause (table)
+
+Outputs outside [−128, 127], with each input quantized or not:
+
+| Variant | Split | Nothing quantized | INT4 weights only | INT8 activations only | Both | Golden |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | cal | 0 | 1039 | 543 | 1085 | 1084 |
+| A | test | 1225 | 1259 | 1213 | 1266 | 1266 |
+| B | cal | 0 | 1 | 0 | 1 | 1 |
+| B | test | 0 | 0 | 0 | 0 | 0 |
+
+The float path uses the ideal multiplier, so "Both" can differ from the golden count by the `M_r` rounding (1085 against 1084).
+
+- **The 2026-10-09 explanation is superseded.** It said activation quantization error causes the calibration saturations. By the rule fixed in the design: weights-only gives 1039 saturations against 543 for activations-only, and on the real saturated outputs the weight term is 93% of the push past the limit (median). The median push is 7.33 LSB from weights and 0.66 LSB from activations. The "up to 50 LSB" in the old note needs the weights: activations alone overshoot by at most 10.5 LSB.
+- The old explanation was incomplete, not baseless. Activation error alone still saturates 543 outputs.
+- **Root cause: no headroom (E6 held).** Under A every row's calibration max sits on the limit. The saturated outputs had a median of 1.00 LSB of room. 693 of 1536 rows (45%) saturate on the very vector that set their scale: 48% of rows whose max is positive and 43% of rows whose max is negative, where there is one more LSB.
+- **Test saturations are mostly not quantization at all.** 1225 of the 1266 happen with nothing quantized, because the float output is outside the calibrated range. 1.46% of test float outputs are larger than their row's calibration max. A max taken over 118 samples is beaten by a new sample 1/119 = 0.84% of the time even if the samples are exchangeable, so part of this is built into min/max calibration. The measured rate is higher than that. Correlated tokens and different prompts would both do this, and which one it is was not tested.
+- Saturation is spread over tokens: 109 of 118 calibration vectors and 53 of 57 test vectors have at least one. Half of A's test clipping energy is in 10 vectors.
+- **447 vs. 817 rows.** Both are right, with different definitions. 817 rows have at least one saturation on either side (1084 outputs). 447 rows have one on the positive side, `raw > 127` (570 outputs). 402 rows have one on the negative side. The 2026-10-09 note said "past 127", so it counted the positive side only.
+
+### Error by row (F2)
+
+![Error by row](../../results/stage6_rows.png)
+
+- **Mechanism, columns 1 and 2:** a row's error follows its weight step, because the weight term dominates and scales with `s_r = max|w_r|/7`. Rank correlation of row RMSE with `max|w_r|` is 0.61 to 0.67, and the median of measured over RMS form is 0.93 to 0.97.
+- **E2, close but not met as written.** The 95th over 5th percentile of measured/RMS form is 1.85 to 2.10, so "a factor of 2 or more" holds in one case of four. The reason given for the spread is supported: the activation energy is spread over an effective 16.5 channels on cal and 18.1 on test, out of 576, so a row's error depends on a few weights. It is backed by ablation A1 below, not by a separate row-level ablation.
+- **Mechanism, test max error under A:** the group of blue points far above the cloud in the test max-error panel is clipping. With the clipping term removed, A's test max error is 0.7789 (see P1).
+- **E3 failed. Column 3 is unexplained at the row level.** The per-row gap `MSE_B − MSE_A` does not follow the requant-only curve: correlation 0.037 on cal and −0.121 on test. On average the direction is as predicted on cal (B worse on 82% of rows, mean gap 0.000228 against 0.000144 predicted). But the predicted gap barely changes from row to row (SD 0.000011), and the cross term between the output stage and the shared weight error changes 35 times more (SD 0.000383). So which rows B loses on is set by chance alignment with the weight error on cal, and by which rows clip on test. No row property was found that predicts it. The Stage 1 gap correlation with `max|w_r|` reproduces at −0.001.
+
+### Error by magnitude (F3)
+
+![Error by magnitude](../../results/stage6_magnitude.png)
+
+- **Mechanism, panels 1 and 2:** error scales with activation size, as the `E_w` formula says. Rank correlation of per-vector RMSE with `rms(xh)` is 0.93 to 0.96, and the median of measured over RMS form is 0.98 to 1.03.
+- **Not expected:** 8 calibration and 4 test vectors have `rms(xh)` near 0.018 against a median of 0.140. Their count matches the number of prompts and calibration index 0 is one of them, so they look like the first token of each prompt. That is an inference, since the export has no prompt ids. On these vectors the weight error is small (floor 0.0240 on cal), and B's coarse output step shows: RMSE 0.0270 for B against 0.0243 for A on cal, and 0.0268 against 0.0239 on test. This is the one place where the per-channel output scale clearly helps.
+- **Mechanism, panel 3:** INT4 rounding error is uniform at every code. RMS error over `s_r` is 0.286 to 0.296 for codes 0 to 6, against 0.289 for uniform rounding. Code 7 is 0.211, because nothing lies above the row maximum, so that code is only used from one side.
+- **E4, half right.** 56% of weights are at code 0 or 1. But their rounding error is not smaller than uniform (0.286 at code 0), so the RMS form does not overestimate the weight term.
+- Code-0 weights are 21.3% of the weights and 31.7% of the weight-rounding MSE on cal. Weighting each weight by its row's `s_r²` and its channel's activation energy gives 34.9%, and by `s_r²` alone 24.9%. So the excess comes mostly from where those weights sit, in high-energy input channels. This is an accounting check, not an ablation.
+
+### Outlier channels (F4)
+
+![Outlier channels](../../results/stage6_channels.png)
+
+- Channels 247, 371 and 308 have the largest activations on both splits: max |x| of 2.295, 2.015 and 1.662 on cal, against a median channel max of 0.284. Channel 247 sets `s_x`.
+- **Mechanism, panel 1:** because three channels set the step, the median channel uses 15.7 of the 127 INT8 levels, and 310 of 576 channels use fewer than 16.
+- **Mechanism, panels 2 and 3 (E5 held):** a channel's share of the error follows its share of activation energy, because weight rounding error is the same size in every column and is multiplied by the activation. Correlation of log share with log energy share is 0.92 to 0.94. The three channels hold 33.1% of the activation energy on cal and carry 30.7% (A) and 30.2% (B) of the MSE. 54 channels carry half of the channel-borne error on cal.
+- **Ablation A1 (causal).** With exact float weights in those three columns only, RMSE drops by 15.7% to 17.5% across the four cases. For 200 random triples of other channels the largest drop is about 1.2%.
+- **Ablation A2.** If the other 573 channels set the activation step, it would be 1.85 times finer. The activation term falls from 0.0241 to 0.0131 on cal, and total RMSE falls by 1.7% to 2.2%. So the outliers cost every other channel about one bit of activation resolution, and that bit is not what limits the error. Diagnostic only. A per-channel activation scale is not in the RTL.
+
+### Predictions against measurements
+
+| Prediction | Verdict | Stage 6 finding |
+| --- | --- | --- |
+| P1: A max error ≤ B | FAIL, unchanged | With clipping removed, A's max error is 0.8116 (cal) and 0.7789 (test), against 0.8003 and 0.7639 for B. So clipping is why A's test max is 1.3758, but A does not go below B without it either. The 100 largest errors are 97% to 98% weight rounding in every case except A on test, where 87 of 100 are saturated and 89% of their squared error is clipping |
+| P1: gap largest on rows with small `max\|w\|` | Not supported | Correlation −0.001. The row-level gap is not predicted by the output scale either (E3) |
+| P2: below worst case, closer to RMS form | PASS, now per term | Measured over RMS form is 0.99 to 1.00 for weights, 0.97 to 0.98 for activations and 1.00 for requant. The largest `\|e\| / E_r` is 0.135 to 0.138, and 0.418 for A on test (clipped outputs) |
+| P3: `\|acc\|` fits 18 bits, because sums grow like √K | PASS, for a different reason | Max `\|acc\|` is 2518 (cal) and 2220 (test), which needs 13 signed bits. With no cancellation at all the largest sum is 7716 and 7722, which needs 14 bits. So 18 bits would hold even if every product had the same sign. The operands are small. Cancellation saves about one more bit |
+
+- **Why P1 failed.** The prediction assumed the output scale matters for max error. It mostly does not: the largest errors are weight rounding, which A and B share. What the output scale does change is clipping, and that goes against A on data it was not calibrated on.
+- The remaining A minus B difference in max error without clipping is 0.011 on cal and 0.015 on test. That is less than half of B's output step (`s_out_B` = 0.0437). It is one output in each case and is not explained further.
+
+### What was not verified
+
+- The script was run on Windows only, with NumPy 2.4.3 and Matplotlib 3.10.8. It was not run in the pinned WSL venv (NumPy 2.1.3, Matplotlib 3.9.2). The tables print 2 to 4 significant digits and should not change. The PNG bytes may.
+- `make results` was run with MSYS2 `make` on Windows. It was not run from a clean checkout, and the export step inside it was not exercised, since the `.npz` was already there.
+- No RTL or simulation was run in this stage. The link from these numbers to the RTL is the 2026-12-31 bit-exact run.
+- The first-token reading of the 12 low-activation vectors is an inference from their count and position.
 
 ## Surprises
 
-_Filled as they happen._
+All logged in the [decision log](../decision-log.md) on 2027-01-01.
+
+- **Calibration saturations are mainly INT4 weight rounding, not activation error.** Supersedes the 2026-10-09 explanation. Explained: weights-only gives 1039 saturations against 543, and the weight term is 93% of the push. The root cause is zero headroom.
+- **Test saturations are mostly a calibration-range effect.** 1225 of 1266 happen with nothing quantized. Partly explained by the order statistics of a max over 118 samples. The excess over 0.84% is not explained.
+- **Clipping lowers the error on calibration.** A's calibration RMSE is below the shared floor. Explained by construction, and asserted in the script. This is what made the Stage 4 RMSE result mixed.
+- **447 rows was the positive side only.** Either side is 817 rows. Explained: two definitions.
+- **Three input channels carry about 30% of the error.** Explained by activation energy, and backed by ablation A1.
+- **P3 passed for a different reason than the one written.** The operands are small, and the √K argument was not needed.
+- **Failed expectations, kept:** E3 (the per-row A vs. B gap follows the output scale) failed and is unexplained at the row level. E4's second half (code-0 weights round better than uniform) failed. E2's "factor of 2" held in one case of four.

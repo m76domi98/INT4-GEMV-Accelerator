@@ -17,8 +17,8 @@ Scope and requirements: [PRD](PRD%20Decode-Time%20INT4%20GEMV%20Accelerator%20St
 | 2 | MAC processing element and 4-row output-stationary tile | Done. Bit-exact in Icarus simulation |
 | 3 | Layer controller, requantization, sticky error flag | Done. Full 175-vector RTL run passes on both variants |
 | 4 | Variant A (per-channel output scale) and B (per-tensor output scale), same RTL | Done. RTL bit-exact on all 175 vectors per variant, so the golden-model error figures hold for the RTL |
-| 5 | Synthesis with Yosys and OpenROAD | Not started |
-| 6 | Error analysis | Not started |
+| 5 | Synthesis with Yosys and OpenROAD | Done. 2.11 mm², about 284 MHz after placement, one RTL for both variants |
+| 6 | Error analysis | Done. INT4 weight rounding is 84% to 94% of the error in both variants. The output scale only trades requant rounding against clipping |
 | 7 | Cycle model with read latency | Not started |
 | 8 | Report and demo | Not started |
 
@@ -56,7 +56,7 @@ y = clamp( (acc × M_r + 2¹⁴) >> 15, −128, 127 )
 
 The weights are the same in both variants: INT4 with a scale per row, `s_r = max|w_r| / 7`. The activations use one scale for the whole layer, `s_x = max|x_cal| / 127`, set from the calibration set. What differs is the output scale `s_out`:
 
-- **Variant A, per-channel output scale.** Each row gets its own `s_out_r = max|y_cal_r| / 127`, so each row's float output fills its full INT8 range on the calibration data. That leaves no headroom: quantized-activation error pushes some outputs past 127 even on calibration, and test vectors larger than the calibration maximum clip too.
+- **Variant A, per-channel output scale.** Each row gets its own `s_out_r = max|y_cal_r| / 127`, so each row's float output fills its full INT8 range on the calibration data. That leaves no headroom: rounding error, mostly from the INT4 weights, pushes some outputs past 127 even on calibration, and test outputs larger than the calibration maximum clip too.
 - **Variant B, per-tensor output scale.** All rows share `s_out = max over all rows / 127`. Rows with smaller outputs use fewer levels, but there is more headroom before clipping.
 
 Both variants store 1,536 `M_r` values. Variant B's values are not the same for each row, because `M_r` includes the per-row weight scale `s_r`. This is why the area difference is expected to be small.
@@ -80,6 +80,17 @@ Stage 4 on the full 175-vector set (118 calibration, 57 held-out test), with err
 - The spec predicted per-channel would have lower max error than per-tensor (P1). That prediction failed on the isolated comparison. On the test split, B's lower max error is mostly clipping: A saturates 1,266 times and B never does. On the calibration split the 0.812 vs. 0.800 gap is within bootstrap noise.
 - RMSE is mixed: A is lower on calibration, B on test, within about 5%.
 - These results do not show that per-channel requantization is better. They show what this design and this data produce. Full logs: `results/stage4_layer_pc.log`, `results/stage4_layer_iso.log`, table in `results/stage4_variants.md`.
+
+### Where the error comes from (Stage 6)
+
+![Share of squared error from each rounding step](results/stage6_source.png)
+
+- **INT4 weight rounding is 84% to 94% of the squared error** in both variants. It is identical in A and B, so the output scale can only change the last few percent.
+- **The output scale is a trade.** B's single coarse step adds 1.55% to 1.70% of rounding error. A's fine steps add almost none, but A clips. On calibration data a clip moves the output toward the true value, so it lowers the error slightly (−0.11%). On test data it is 10.90% of A's error. That is why A has the lower RMSE on calibration and B on test.
+- **Saturations.** On calibration they are mainly weight rounding pushing rows that already sit on the INT8 limit: 693 of 1,536 rows saturate on the vector that set their own scale. On test, 1,225 of A's 1,266 saturations happen even with nothing quantized, because the float output is outside the calibrated range.
+- **Three input channels (247, 371, 308) carry about 30% of the error.** They hold a third of the activation energy. With exact weights in just those three columns, RMSE drops by 16% to 17%.
+- **Predictions:** P1 still fails, and removing clipping does not rescue it. P2 holds term by term. P3 holds, but because the operands are small, not because of the √K argument I wrote.
+- **Limits:** one layer, one model, 12 short prompts, correlated tokens. Every metric was chosen after these vectors had been measured. No significance tests. Details, failed expectations and tables: [docs/design/06-error-analysis.md](docs/design/06-error-analysis.md), `results/stage6_error.md`.
 
 ## Layout
 
@@ -119,7 +130,7 @@ make test
 | `make test-layer-noflag` | Mutant check: the sticky test must fail with the error flag disabled | Stage 3, Icarus only |
 | `make test-layer-iso` | Same as `make test-layer` with the Variant B `M_r` table (per-tensor output scale). Needs `make export` first. About 4 minutes | Stage 4, Icarus only |
 | `make test-layer-full` | All 175 vectors, run once and logged | Stage 3. Passed on both variants, about 1 h 50 min each on the ECE server |
-| `make results` | Regenerates tables, plots, and logs | Stage 6 (not implemented) |
+| `make results` | Regenerates the Stage 4 table and the Stage 6 error tables and figures in `results/`, from the exported layer and the committed sim logs. About 1 minute. Does not rerun simulation or synthesis. Needs `make export` first, and runs it if `export/out/` is empty | Stage 6 |
 
 ### Full regression
 
@@ -137,6 +148,8 @@ make test-layer-sticky
 make test-layer-noflag
 make test-layer-iso
 ```
+
+`make results` regenerates the tables and figures but does not rerun simulation. The PRD asks for one command that does both. Here it is two steps, because the simulations are slow: `make test-layer` and `make test-layer-iso` rewrite the two logs the cycle counts come from (tee them to `results/stage4_layer_pc.log` and `results/stage4_layer_iso.log`), then `make results`. The error numbers do not depend on a simulation run: the golden model computes them, and the RTL matches it bit for bit on all 175 vectors. Two `make results` runs on one machine give identical files. Figure bytes can differ between machines or Matplotlib versions.
 
 `make test-layer-full` is not part of the regression. Run it per variant (`make test-layer-full`, `VARIANT=iso make test-layer-full`) on a machine that can spare about 2 hours each. Last run 2026-12-31: PASS on both.
 
@@ -158,6 +171,7 @@ MIT. See [LICENSE](LICENSE).
 - **Built so far:** the golden model, the PE and 4-row tile, the layer controller, and the requant unit. All bit-exact in Icarus simulation, on all 175 vectors for the full layer.
 - **Requantization, the design choice I compared:** each row's 21-bit sum is scaled back to INT8 by a per-row multiplier `M_r`. Variant A uses a scale per row, B uses one for the whole output. Weights are identical.
 - **Result:** the per-channel prediction failed. On held-out data, per-tensor has lower max error, mostly because per-channel rows clip with no headroom. RMSE is close. No claim that either is better.
+- **Error analysis:** INT4 weight rounding is 84% to 94% of the error in both variants, so the output scale barely matters for RMSE. Three input channels carry about 30% of it. See [docs/design/06-error-analysis.md](docs/design/06-error-analysis.md).
 - **Synthesis (Nangate45):** 2.11 mm², 84% of it SRAM macros, and about 284 MHz after placement. Ideal clock, estimated wires, not routed. One RTL covers both variants, so area and fmax are the same. See [results/stage5_synth.md](results/stage5_synth.md).
-- **Not done:** error analysis, the cycle model with read latency, and the report.
+- **Not done:** the cycle model with read latency, and the report.
 - **No board.** Results are from simulation and synthesis only.

@@ -13,7 +13,7 @@ This file turns the PRD milestones into stages. Each stage has a design doc in [
 | 3 | 4 | Control and memory | Full layer runs in simulation, matches golden model | [03-control-memory](design/03-control-memory.md) | Done 2026-10-11. Full 175-vector run passed 2026-12-31 |
 | 4 | 5–6 | Variants implemented and measured | Results table for both variants | [04-variants](design/04-variants.md) | Done 2026-10-14. RTL bit-exact on all 175 vectors for both variants, 2026-12-31 |
 | 5 | 7 | Synthesis | Area and fmax for both variants | [05-synthesis](design/05-synthesis.md) | Done 2027-01-01: 2.11 mm² from synthesis, 2.20 mm² placed, post-place fmax about 284 MHz |
-| 6 | 8 | Error analysis | Plots and explanations complete | [06-error-analysis](design/06-error-analysis.md) | Not started |
+| 6 | 8 | Error analysis | Plots and explanations complete | [06-error-analysis](design/06-error-analysis.md) | Done 2027-01-01. Weight rounding is 84% to 94% of the error in both variants. Saturation explanation superseded |
 | 7 | 9 | Cycle model (optional) | Predicted vs. measured cycles | [07-cycle-model](design/07-cycle-model.md) | Not started |
 | 8 | 10 | Report and demo | Submitted | [08-report-demo](design/08-report-demo.md) | Not started |
 

@@ -161,3 +161,15 @@ The joint scheme, kept for the record, is unchanged from 2026-10-09: max error 1
 - **Calibration gap is within noise.** A bootstrap over the 118 calibration vectors (5000 resamples) gives a 95% interval of −0.025 to +0.011 for the difference in max error (per-channel minus isolated per-tensor). The per-channel max is higher in 69% of resamples. The 0.812 vs. 0.800 gap is not distinguishable from sampling variation.
 - **Headroom on the test split.** A per-channel margin above the calibration max lowers test max error (1.376 at 0% margin, 1.120 at 20%) and removes most clipping. It does not bring per-channel below per-tensor (0.764). The margin does not change calibration max error. So the test-split gap is partly clipping, and the calibration gap is not clipping.
 - **Secondary metric is not pre-registered.** The RMSE and saturation numbers were already in the table above when this section was written. A metric chosen now is post hoc on cal and test. A clean test of a secondary prediction needs vectors that have not been measured yet, for example a new prompt set exported with the same script.
+
+## Amendment (2027-01-01): saturation cause, from Stage 6
+
+The Surprises entry of 2026-10-09 above says the calibration saturations are caused by activation quantization error. Stage 6 tested that, and it is superseded. The old text is kept as written.
+
+- With only the weights quantized there are 1039 calibration saturations. With only the activations quantized there are 543. On the real saturated outputs the weight term is 93% of the push past the limit (median).
+- The root cause is the lack of headroom in the per-channel output scale: 693 of 1536 rows saturate on the vector that set their own scale.
+- The "447 of 1536 rows" counted the positive side only (`raw > 127`). Counting either side gives 817 rows.
+- On the test split, 1225 of the 1266 saturations happen with nothing quantized, because the float output is outside the calibrated range.
+- The 2026-10-10 bootstrap interval resampled tokens. Tokens from one prompt are correlated, so that interval is probably too narrow.
+
+Numbers: `results/stage6_error.log`, from `make results`. Analysis: [06-error-analysis](06-error-analysis.md). The frozen sections and the predictions are unchanged.
