@@ -12,6 +12,6 @@ for f in lib/NangateOpenCellLibrary_typical.lib lib/fakeram45_1024x32.lib \
          lef/NangateOpenCellLibrary.tech.lef lef/NangateOpenCellLibrary.macro.lef lef/fakeram45_1024x32.lef; do
     out="$DEST/$(basename "$f")"
     [ -s "$out" ] && continue  # already fetched, skip so make synth works offline after the first time
-    curl -fsSL "$BASE/$f" -o "$out"
+    curl -fsSL "$BASE/$f" -o "$out.tmp" && mv "$out.tmp" "$out"  # tmp then mv, so a cut-off download isn't kept as done
     echo "fetched $f"
 done

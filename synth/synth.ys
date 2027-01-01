@@ -11,8 +11,11 @@ hierarchy -check -top layer_ctrl
 
 # generic synth, then map flops and logic onto Nangate45 cells
 synth -top layer_ctrl
+check -assert  # fail here on undriven or multiply-driven nets, e.g. a macro output that didn't get connected
 dfflibmap -liberty synth/pdk/NangateOpenCellLibrary_typical.lib
-abc -D 2000 -liberty synth/pdk/NangateOpenCellLibrary_typical.lib
+# -constr turns on buffering and sizing (same driver cell and load as ORFS nangate45), without it the high-fanout
+# address nets to 108 macros get no buffers and fmax comes out way too low. -D is the delay target, keep it = CLK_PERIOD
+abc -D 2000 -constr synth/abc.constr -liberty synth/pdk/NangateOpenCellLibrary_typical.lib
 opt_clean -purge
 
 # area per module, macros counted from their own .lib area

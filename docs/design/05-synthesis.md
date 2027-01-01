@@ -43,13 +43,15 @@ Nangate45 (`NangateOpenCellLibrary_typical.lib`) for standard cells. `make synth
 
 ### Other memories
 
-`m_mem` (1,536 × 16), `out_mem` (1,536 × 8) and `x_mem` (576 × 8) stay as RTL arrays, so they synthesize to flip-flops (41,472 bits). `m_mem` and `out_mem` are read combinationally, and a synchronous macro would shift the REQUANT timing. Their area is reported as a separate line, not hidden in the logic total.
+`m_mem` (1,536 × 16), `out_mem` (1,536 × 8) and `x_mem` (576 × 8) stay as RTL arrays, so they synthesize to flip-flops (41,472 bits). `m_mem` and `out_mem` are read combinationally, and a synchronous macro would shift the REQUANT timing. They are arrays inside `layer_ctrl`, so `stat` counts them in `layer_ctrl`'s own area, together with the FSM and counters. The results table says so, and it gives their bit count next to that area.
 
 ### Flow
 
 - Yosys: read the Nangate45 and macro `.lib` files as cell libraries, synthesize `layer_ctrl` with hierarchy kept, map flops and logic to Nangate45, then run `stat` so area is reported per module.
 - OpenSTA: one clock on `clk`, input and output delays of 0 against that clock, and no wire model beyond the library default. fmax = 1 / (period − WNS). This is **pre-layout** timing.
-- Area is reported in two lines: macros (108 × 16,406 µm²) and standard cells from the Yosys cell area. There is no placement yet, so there is no utilization and no post-place area.
+- Area is reported in two lines: macros (108 × 16,406 µm²) and standard cells, which is the Yosys total minus the macros.
+- Timing is reported twice: all paths, and reg-to-reg only. The combinational testbench ports (`out_raddr` → `out_rdata`, a 1536:1 mux) are in the first but not the second. The reg-to-reg number is the fmax quoted.
+- `abc` gets `-constr` (driver `BUF_X1`, load 3.898 fF, as in ORFS) so that it buffers and sizes. Without that, the nets fanning out to 108 macros have no buffers and fmax is far too low. There is no placement yet, so there is no utilization and no post-place area.
 
 ### Board
 

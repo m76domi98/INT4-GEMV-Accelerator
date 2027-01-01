@@ -28,7 +28,7 @@ module w_store #(
     assign wd2  = {wdata, wdata};
     assign mask = half ? 32'hFFFF_0000 : 32'h0000_FFFF;
 
-    logic [31:0] bank_q [BANKS];  // each macro's registered output
+    (* mem2reg *) logic [31:0] bank_q [BANKS];  // each macro's registered output. mem2reg so yosys treats it as wires, not a memory
 
     genvar b;
     generate

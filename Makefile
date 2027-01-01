@@ -12,7 +12,8 @@ ifeq ($(SIM),icarus)
 COMPILE_ARGS += -g2012
 endif
 
-include $(shell cocotb-config --makefiles)/Makefile.sim
+# -include so make synth/sta still work in the EDA env where cocotb isn't installed
+-include $(shell cocotb-config --makefiles 2>/dev/null)/Makefile.sim
 
 .PHONY: synth-pdk synth sta test test-pe test-tile test-requant test-layer test-layer-full test-layer-iso test-layer-sticky export golden results
 
@@ -95,4 +96,5 @@ synth: synth-pdk
 	$(YOSYS) -q -l results/stage5_synth.log -s synth/synth.ys
 
 sta:
-	CLK_PERIOD=$(CLK_PERIOD) $(STA) -exit synth/sta.tcl | tee results/stage5_sta.log
+	CLK_PERIOD=$(CLK_PERIOD) $(STA) -exit synth/sta.tcl > results/stage5_sta.log  # no tee, so a failed sta fails make
+	cat results/stage5_sta.log
