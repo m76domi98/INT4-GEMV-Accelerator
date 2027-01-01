@@ -47,8 +47,7 @@ module layer_ctrl #(
     logic               issuing;   // COMPUTE is still sending terms for this group
     logic [1:0]         rq_r;      // which tile row REQUANT is on
 
-    // memories, written in LOAD, read in COMPUTE and REQUANT
-    logic [15:0]        w_mem [WORDS];
+    // memories, written in LOAD, read in COMPUTE and REQUANT. w_mem lives in w_store as SRAM banks, the rest are arrays
     logic signed [15:0] m_mem [ROWS];
     logic [7:0]         x_mem [K];
     logic signed [7:0]  out_mem [ROWS];
@@ -56,7 +55,6 @@ module layer_ctrl #(
     // ---- load writes ----
     always_ff @(posedge clk) begin
         if (state == LOAD) begin
-            if (w_we) w_mem[w_addr] <= w_wdata;
             if (m_we) m_mem[m_addr] <= m_wdata;
             if (x_we) x_mem[x_addr] <= x_wdata;
         end
@@ -68,7 +66,19 @@ module layer_ctrl #(
     assign addr_now  = WORD_W'(grp) * WORD_W'(K) + WORD_W'(term);
     assign issue_clr = (term == '0);  // term 0 of each row set restarts the tile
 
-    // read pipe: the address goes in at the first stage, the tile takes the last stage READ_LAT - 1 cycles later
+    // weight store: one port, so LOAD uses it for writes and every other state reads at addr_now
+    logic [15:0] w_rd;  // word read on the previous edge, this is stage 0 of the read pipe
+
+    w_store #(.WORDS(WORDS)) u_wstore (
+        .clk    (clk),
+        .we     ((state == LOAD) && w_we),
+        .addr   ((state == LOAD) ? w_addr : addr_now),
+        .wdata  (w_wdata),
+        .rd_data(w_rd)
+    );
+
+    // read pipe: the address goes in at the first stage, the tile takes the last stage READ_LAT - 1 cycles later.
+    // w has no stage-0 register here, the SRAM's output register is that stage
     logic [15:0] w_pipe     [READ_LAT];
     logic [7:0]  x_pipe     [READ_LAT];
     logic        v_pipe     [READ_LAT];
@@ -76,13 +86,12 @@ module layer_ctrl #(
     logic        first_pipe [READ_LAT];  // intended term 0, carried alongside clr for the sticky check
 
     always_ff @(posedge clk) begin
-        w_pipe[0]     <= w_mem[addr_now];
         x_pipe[0]     <= x_mem[term];
         v_pipe[0]     <= issuing;
         clr_pipe[0] <= issue_clr;  // make test-layer-sticky edits this line, the sed allows any spacing but keep the names
         first_pipe[0] <= (term == '0);
         for (int i = 1; i < READ_LAT; i++) begin
-            w_pipe[i]     <= w_pipe[i-1];
+            w_pipe[i]     <= (i == 1) ? w_rd : w_pipe[i-1];  // stage 1 takes the SRAM output, later stages shift
             x_pipe[i]     <= x_pipe[i-1];
             v_pipe[i]     <= v_pipe[i-1];
             clr_pipe[i]   <= clr_pipe[i-1];
@@ -93,7 +102,7 @@ module layer_ctrl #(
     assign t_valid = v_pipe[READ_LAT-1];
     assign t_clr   = clr_pipe[READ_LAT-1];
     assign t_x     = x_pipe[READ_LAT-1];
-    assign t_w     = w_pipe[READ_LAT-1];
+    assign t_w     = (READ_LAT == 1) ? w_rd : w_pipe[READ_LAT-1];
 
     // ---- tile ----
     logic [ACC_W*TILE_ROWS-1:0] tile_acc;

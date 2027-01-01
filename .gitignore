@@ -28,3 +28,10 @@ results/*
 # Personal git notes, kept local only
 docs/git-workflow.md
 docs/rtl-design-patterns.md
+
+# Stage 5: fetched cell libraries and synthesized netlists are rebuilt by make synth
+synth/pdk/
+synth/out/
+!results/stage5_synth.log
+!results/stage5_sta.log
+!results/stage5_stat.txt
