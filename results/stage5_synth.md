@@ -1,9 +1,9 @@
 # Stage 5 synthesis results
 
-Nangate45 typical, Yosys + OpenSTA, pre-layout. One run covers variants A and B (same RTL).
-Made by `synth/report.py` from [stage5_stat.txt](stage5_stat.txt) and [stage5_sta.log](stage5_sta.log).
+Nangate45 typical, Yosys + OpenSTA + OpenROAD placement. One run covers variants A and B (same RTL).
+Made by `synth/report.py` from [stage5_stat.txt](stage5_stat.txt), [stage5_sta.log](stage5_sta.log) and [stage5_place.log](stage5_place.log).
 
-## Area
+## Area, from synthesis
 
 | Part | What | Area (µm²) | Share |
 | --- | --- | ---: | ---: |
@@ -16,9 +16,23 @@ Made by `synth/report.py` from [stage5_stat.txt](stage5_stat.txt) and [stage5_st
 
 Standard cells alone: 342,269 µm². The macro area comes from the stub's .lib, not a memory compiler.
 
-## Timing
+After placement and buffering: 2,197,644 µm², so buffers and upsizing add 83,518 µm².
 
-Target clock 2.0 ns.
+## Timing, post-placement
+
+Target clock 2.0 ns, ideal clock, wires estimated from placement, no false paths. **Quote the reg-to-reg row.**
+
+| Paths | WNS (ns) | fmax (MHz) |
+| --- | ---: | ---: |
+| **Reg-to-reg, flops and macros** | -1.519 | 284 |
+| Only those ending at a macro input | -1.345 | 299 |
+| All paths, with the testbench ports | -1.519 | 284 |
+
+Slew and capacitance violators left after legalization: 13.
+
+## Timing, pre-layout
+
+Target clock 2.0 ns. Kept for comparison, replaced by the table above.
 
 | Paths | WNS (ns) | fmax (MHz) |
 | --- | ---: | ---: |
@@ -26,4 +40,3 @@ Target clock 2.0 ns.
 | All paths | -1212.108 | not meaningful |
 
 The all-paths number is set by nets that fan out to all macros and have no buffer tree before placement.
-The core fmax is the one to quote until the place-and-repair flow replaces it.

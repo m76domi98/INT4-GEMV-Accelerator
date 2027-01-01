@@ -36,5 +36,6 @@ synth/pdk/
 synth/out/
 !results/stage5_synth.log
 !results/stage5_sta.log
+!results/stage5_place.log
 !results/stage5_stat.txt
 !results/stage5_synth.md

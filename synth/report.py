@@ -1,4 +1,4 @@
-"""Builds results/stage5_synth.md from the Yosys stat and the OpenSTA log. Run from the repo root: make sta."""
+"""Builds results/stage5_synth.md from the Yosys stat, the OpenSTA log and the OpenROAD placement log. Run from the repo root: make sta or make place."""
 from __future__ import annotations  # lets the dict[...] hints work on the older python3 in the eda env
 
 import re
@@ -7,6 +7,7 @@ from pathlib import Path
 
 STAT = Path("results/stage5_stat.txt")
 STA = Path("results/stage5_sta.log")
+PLACE = Path("results/stage5_place.log")
 MACRO_LIB = Path("synth/pdk/fakeram45_1024x32.lib")
 OUT = Path("results/stage5_synth.md")
 MODULES = ("layer_ctrl", "w_store", "requant", "pe_tile", "pe")  # the names inside yosys's $paramod\<name>\<params> strings
@@ -39,7 +40,20 @@ def worst_slacks(sta_text: str) -> tuple[float, float]:
     return last_worst_slack(all_part), last_worst_slack(core_part)
 
 
+def final_placement(place_text: str) -> dict[str, float]:
+    """WNS per path set, design area and violator count, after legalization. The marker is only printed once placement is legal."""
+    final = place_text.split("---- final ----")[1]
+    out = {label: float(wns) for label, wns in re.findall(r"^(\w+) worst slack (-?[\d.]+)", final, re.M)}
+    out["area"] = float(re.search(r"Design area (\d+)", final).group(1))
+    out["violators"] = final.split("---- final slew / cap violators ----")[1].count("(VIOLATED)")
+    out["period"] = float(re.search(r"clock_period_ns: ([\d.]+)", place_text).group(1))
+    return out
+
+
 def main() -> None:
+    if not PLACE.exists():  # first ever make sta, before any placement
+        print(f"no {PLACE} yet, run make place to build {OUT}")
+        return
     stat_text, sta_text = STAT.read_text(), STA.read_text()
     areas = module_areas(stat_text)
     total = float(re.search(r"Chip area for top module '[^']+': ([\d.]+)", stat_text).group(1))
@@ -49,6 +63,7 @@ def main() -> None:
     macros = n_macros * macro_each
     period = float(re.search(r"clock_period_ns: ([\d.]+)", sta_text).group(1))
     wns_all, wns_core = worst_slacks(sta_text)
+    placed = final_placement(PLACE.read_text())
     if n_macros == 0 or n_pe == 0:
         sys.exit("report.py: macro or PE count not found in stat, the stat format changed")
 
@@ -67,10 +82,10 @@ def main() -> None:
     lines = [
         "# Stage 5 synthesis results",
         "",
-        "Nangate45 typical, Yosys + OpenSTA, pre-layout. One run covers variants A and B (same RTL).",
-        f"Made by `synth/report.py` from [{STAT.name}]({STAT.name}) and [{STA.name}]({STA.name}).",
+        "Nangate45 typical, Yosys + OpenSTA + OpenROAD placement. One run covers variants A and B (same RTL).",
+        f"Made by `synth/report.py` from [{STAT.name}]({STAT.name}), [{STA.name}]({STA.name}) and [{PLACE.name}]({PLACE.name}).",
         "",
-        "## Area",
+        "## Area, from synthesis",
         "",
         "| Part | What | Area (µm²) | Share |",
         "| --- | --- | ---: | ---: |",
@@ -81,9 +96,24 @@ def main() -> None:
         "",
         f"Standard cells alone: {total - macros:,.0f} µm². The macro area comes from the stub's .lib, not a memory compiler.",
         "",
-        "## Timing",
+        f"After placement and buffering: {placed['area']:,.0f} µm², so buffers and upsizing add {placed['area'] - total:,.0f} µm².",
         "",
-        f"Target clock {period} ns.",
+        "## Timing, post-placement",
+        "",
+        f"Target clock {placed['period']} ns, ideal clock, wires estimated from placement, no false paths. **Quote the reg-to-reg row.**",
+        "",
+        "| Paths | WNS (ns) | fmax (MHz) |",
+        "| --- | ---: | ---: |",
+    ]
+    for label, key in (("**Reg-to-reg, flops and macros**", "reg2reg"), ("Only those ending at a macro input", "into_macros"), ("All paths, with the testbench ports", "all_paths")):
+        lines.append(f"| {label} | {placed[key]:.3f} | {1000 / (placed['period'] - placed[key]):.0f} |")
+    lines += [
+        "",
+        f"Slew and capacitance violators left after legalization: {placed['violators']}.",
+        "",
+        "## Timing, pre-layout",
+        "",
+        f"Target clock {period} ns. Kept for comparison, replaced by the table above.",
         "",
         "| Paths | WNS (ns) | fmax (MHz) |",
         "| --- | ---: | ---: |",
@@ -91,7 +121,6 @@ def main() -> None:
         f"| All paths | {wns_all:.3f} | not meaningful |",
         "",
         "The all-paths number is set by nets that fan out to all macros and have no buffer tree before placement.",
-        "The core fmax is the one to quote until the place-and-repair flow replaces it.",
     ]
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {OUT}")
