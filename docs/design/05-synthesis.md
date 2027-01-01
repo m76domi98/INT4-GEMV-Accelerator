@@ -70,6 +70,7 @@ No board is assumed. Simulation and synthesis only (PRD §13, low–medium risk)
 - Re-run one variant twice and confirm the same numbers. Record any tool nondeterminism.
 - Done 2026-12-31: a second `make synth && make sta` gave an identical stat, an identical table and a byte-identical netlist. No nondeterminism seen.
 - The banked RTL passes `make test`, `test-layer`, `test-layer-iso` and `test-layer-sticky`, and `test-layer-noflag` fails on its `err_sticky` assertion as intended.
+- Re-run 2027-01-01 on the committed RTL (with the `mem2reg` attribute on `bank_q`): `make test-layer && make test-layer-iso` both PASS, bit-exact on `cal0` and `test0`, repeat from reset identical. The full 175-vector run also passes on the banked RTL for both variants (see [Stage 3 results](03-control-memory.md#full-set-2026-12-31)).
 
 ## Decisions
 
