@@ -158,5 +158,6 @@ MIT. See [LICENSE](LICENSE).
 - **Built so far:** the golden model, the PE and 4-row tile, the layer controller, and the requant unit. All bit-exact in Icarus simulation, on all 175 vectors for the full layer.
 - **Requantization, the design choice I compared:** each row's 21-bit sum is scaled back to INT8 by a per-row multiplier `M_r`. Variant A uses a scale per row, B uses one for the whole output. Weights are identical.
 - **Result:** the per-channel prediction failed. On held-out data, per-tensor has lower max error, mostly because per-channel rows clip with no headroom. RMSE is close. No claim that either is better.
-- **Not done:** post-place fmax, error analysis, the cycle model with read latency, and the report.
-- **Simulation only.** No board, no synthesis numbers yet.
+- **Synthesis (Nangate45):** 2.11 mm², 84% of it SRAM macros, and about 284 MHz after placement. Ideal clock, estimated wires, not routed. One RTL covers both variants, so area and fmax are the same. See [results/stage5_synth.md](results/stage5_synth.md).
+- **Not done:** error analysis, the cycle model with read latency, and the report.
+- **No board.** Results are from simulation and synthesis only.
