@@ -97,4 +97,5 @@ synth: synth-pdk
 
 sta:
 	CLK_PERIOD=$(CLK_PERIOD) $(STA) -exit synth/sta.tcl > results/stage5_sta.log  # no tee, so a failed sta fails make
-	cat results/stage5_sta.log
+	grep -E 'worst slack|^---- ' results/stage5_sta.log
+	python3 synth/report.py

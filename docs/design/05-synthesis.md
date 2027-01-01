@@ -1,6 +1,6 @@
 # Stage 5: Synthesis
 
-**Status:** In progress · **Weeks:** 7 · **Depends on:** Stage 4 (both variants bit-exact)
+**Status:** Done 2026-12-31, partial: core fmax only, post-place fmax still to do · **Weeks:** 7 · **Depends on:** Stage 4 (both variants bit-exact)
 **Exit criterion:** Area and fmax reported for both variants, from scripts, with logs linked.
 
 ## Goal
@@ -59,14 +59,17 @@ No board is assumed. Simulation and synthesis only (PRD §13, low–medium risk)
 
 ## Deliverables
 
-- [ ] Synthesis script that takes a variant parameter
-- [ ] Clock constraint file
-- [ ] Area and fmax table for both variants
-- [ ] Logs for each run, linked from the table
+- [x] Synthesis script (`synth/synth.ys`). It has no variant parameter, because A and B are one RTL (see above)
+- [x] Clock constraint: in `synth/sta.tcl`, `CLK_PERIOD` from make (default 2.0 ns)
+- [x] Area and fmax table, one run for both variants: [results/stage5_synth.md](../../results/stage5_synth.md), made by `synth/report.py`
+- [x] Logs linked from the table: `results/stage5_synth.log`, `results/stage5_stat.txt`, `results/stage5_sta.log`
+- [ ] Post-place fmax from a floorplan + place + `repair_design` flow, to replace the core-only number
 
 ## Verification
 
 - Re-run one variant twice and confirm the same numbers. Record any tool nondeterminism.
+- Done 2026-12-31: a second `make synth && make sta` gave an identical stat, an identical table and a byte-identical netlist. No nondeterminism seen.
+- The banked RTL passes `make test`, `test-layer`, `test-layer-iso` and `test-layer-sticky`, and `test-layer-noflag` fails on its `err_sticky` assertion as intended.
 
 ## Decisions
 
@@ -78,8 +81,13 @@ _Log in [decision-log](../decision-log.md)._
 
 ## Results
 
-_Filled at exit._
+From [results/stage5_synth.md](../../results/stage5_synth.md), Nangate45 typical, pre-layout:
+
+- **Area 2.11 mm².** The 108 SRAM macros are 1.77 mm² (83.8%). The flop memories in `layer_ctrl` (`m_mem`, `out_mem`, `x_mem`, with the FSM) are 0.33 mm² (15.8%). The arithmetic, 4 PEs plus requant, is about 4,600 µm² (0.2%). The design's area is its memory.
+- **Core fmax about 317 MHz** (WNS −1.153 ns at 2.0 ns). The path runs from the `rq_r`/`grp` registers through the `m_mem` 1536:1 read mux, then requant's 21×16 multiply, rounding and clamp, into the `out_mem` write. REQUANT does that read, multiply and write in one cycle, so this path is expected. Registering the `m_mem` read or pipelining requant would be the fix, and it would change the REQUANT cycle count.
+- **The all-paths WNS (−1212 ns) is not an fmax.** See Surprises.
 
 ## Surprises
 
-_Filled as they happen._
+- **Memory broadcast nets have no buffers before placement.** The address-select mux and the write-mask inverter each drive about 1,730 macro pins (about 10 pF). STA gives those paths 1,214 ns. `abc -constr` buffers only inside a module and cannot see macro pins. OpenROAD `repair_design` (the 2022 build) flags the violations but inserts nothing without placement. So the quoted fmax leaves out paths through nets that drive macro inputs (`set_false_path -through`), and a place-and-repair flow is the follow-up. That exclusion also drops the real address logic in front of the macros (`grp*K+term`, the LOAD/COMPUTE mux) up to macro setup, not only the unbuffered wire delay. That path is unmeasured for now, so the post-place fmax could end up set by it instead of REQUANT.
+- **WSL could not reach raw.githubusercontent.com**, so `fetch_pdk.sh` hung in WSL. It fetched in 3 s from Windows, and the script skips files it already has.
